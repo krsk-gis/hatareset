@@ -86,6 +86,7 @@
             border-radius: 12px;
             box-shadow: 0 10px 30px rgba(0,0,0,0.5);
             font-size: 1.2rem;
+            font-weight: bold;
             line-height: 1.6;
             text-align: center;
             display: flex;
@@ -152,7 +153,7 @@
             width: 100%;
             max-width: 480px;
             min-height: 60px;
-            margin-top: 65px; /* Lejjebb tolva */
+            margin-top: 20px; /* Lejjebb tolva */
             padding: 20px 20px 20px 75px; /* Nagyobb bal oldali belső margó a kérdőjelnek */
             background-color: rgba(255, 255, 255, 0.03);
             border-left: 4px solid var(--btn-semi-open);
@@ -172,7 +173,7 @@
         .discussion-box::before {
             content: "?";
             position: absolute;
-            left: 15px;
+            left: 10px;
             top: 50%;
             transform: translateY(-50%);
             font-size: 5rem;
@@ -248,6 +249,31 @@
             text-shadow: 0 2px 4px rgba(0,0,0,0.5);
         }
 
+        .joker-btn {
+            background-color: transparent;
+            border: 2px solid var(--text-highlight);
+            color: var(--text-highlight);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            margin-bottom: 15px;
+            transition: all 0.2s;
+        }
+
+        .joker-btn.active {
+            background-color: var(--text-highlight);
+            color: var(--bg-color);
+            box-shadow: 0 0 15px rgba(255,255,255,0.5);
+        }
+
+        .joker-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
     </style>
 </head>
 <body>
@@ -257,25 +283,27 @@
             <img src="hatareset.png" alt="[Logó helye]">
         </div>
 
-        <div class="subtitle">Melyik kategóriába sorolnád a leírt folyamatot?</div>
+        <div class="subtitle">Nyitottabbá vagy zártabbá teszi az alábbi folyamat a határt?</div>
         
         <div class="card" id="scenario-card">
             A kártya szövege ide töltődik...
         </div>
 
+        <div class="discussion-box" id="discussion-box">
+            A kérdés ide töltődik...
+        </div>
+
+        <button id="joker-btn" class="joker-btn" onclick="toggleJoker()">⚠️ Kritikus folyamat (Duplázó hatás) - 3 maradt</button>
+
         <div class="interaction-area" id="interaction-area">
             <div class="boundary-label">Zártabb<br>határ</div>
             <div class="button-group">
-                <button class="circle-btn btn-1" onclick="makeDecision(-2)"></button>
-                <button class="circle-btn btn-2" onclick="makeDecision(-1)"></button>
-                <button class="circle-btn btn-3" onclick="makeDecision(1)"></button>
-                <button class="circle-btn btn-4" onclick="makeDecision(2)"></button>
+                <button class="circle-btn btn-1" onclick="makeDecision(-4)"></button>
+                <button class="circle-btn btn-2" onclick="makeDecision(-2)"></button>
+                <button class="circle-btn btn-3" onclick="makeDecision(2)"></button>
+                <button class="circle-btn btn-4" onclick="makeDecision(4)"></button>
             </div>
             <div class="boundary-label">Nyitottabb<br>határ</div>
-        </div>
-
-        <div class="discussion-box" id="discussion-box">
-            A kérdés ide töltődik...
         </div>
         
         <div class="powered-by">powered by KRSK</div>
@@ -302,7 +330,51 @@
     </div>
 
     <script>
-        const scenarios = [
+
+        let jokersLeft = 3;
+        let isJokerActive = false;
+        const jokerBtn = document.getElementById('joker-btn');
+
+        function toggleJoker() {
+            if (jokersLeft > 0 || isJokerActive) {
+                isJokerActive = !isJokerActive; // Ki-be kapcsolja
+                if (isJokerActive) {
+                    jokerBtn.classList.add('active');
+                    jokerBtn.innerText = `⚠️ Kritikus folyamat bekapcsolva! (${jokersLeft} maradt)`;
+                } else {
+                    jokerBtn.classList.remove('active');
+                    jokerBtn.innerText = `⚠️ Kritikus folyamat (2x hatás) - ${jokersLeft} maradt`;
+                }
+            }
+        }
+
+        // A meglévő makeDecision függvényt így kell módosítani:
+        function makeDecision(value) {
+            // Ha aktív a joker, duplázzuk az értéket és levonunk egy jokert
+            if (isJokerActive) {
+                value = value * 2;
+                jokersLeft--;
+                isJokerActive = false; // Kikapcsoljuk a következő kártyára
+                jokerBtn.classList.remove('active');
+                
+                if (jokersLeft > 0) {
+                    jokerBtn.innerText = `Kritikus folyamat (2x hatás) - ${jokersLeft} maradt`;
+                } else {
+                    jokerBtn.innerText = `Nincs több duplázód!`;
+                    jokerBtn.disabled = true;
+                }
+            }
+
+            sliderValue += value;
+            
+            // Itt állítod be a csúszka maximumát (a példában -15 és 15)
+            if (sliderValue > 20) sliderValue = 20;
+            if (sliderValue < -20) sliderValue = -20;
+            
+            currentCard++;
+            updateUI();
+        }
+                const scenarios = [
             {
                 text: "A helyi sajtóban egyre többször használják a 'mi' és 'ők' kifejezéseket a folyó két oldalán élőkre.",
                 question: "Szerinted milyen konkrét szavakkal, vizuális elemekkel vagy térképekkel operálhat a média az 'othering' folyamata során?"
@@ -445,18 +517,11 @@
             }
         }
 
-        function makeDecision(value) {
-            sliderValue += value;
-            if (sliderValue > 20) sliderValue = 20;
-            if (sliderValue < -20) sliderValue = -20;
-            
             currentCard++;
             updateUI();
-        }
 
         updateUI();
 
     </script>
 </body>
-
 </html>
