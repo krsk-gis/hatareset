@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Határ/eset - Interaktív Térfolyamat Modell</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --panel-bg: #1e1e1e;
+            --card-bg: #2d2d2d;
+            --text-main: #e0e0e0;
+            --text-muted: #a0a0a0;
+            --text-highlight: #ffffff;
+            
+            /* Gombok színei: pirostól a zöldig */
+            --btn-closed: #d32f2f;       
+            --btn-semi-closed: #f57c00;  
+            --btn-semi-open: #7cb342;    
+            --btn-open: #388e3c;         
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .left-panel {
+            flex: 1;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: var(--bg-color);
+            border-right: 3px dashed #ff4d4d;
+        }
+
+        .right-panel {
+            flex: 1;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: var(--panel-bg);
+        }
+
+        .logo-container {
+            margin-bottom: 20px;
+        }
+
+        .logo-container img {
+            max-width: 250px;
+            height: auto;
+            min-height: 77px; 
+            min-width: 285px;
+            background-color: #121212;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #777;
+            font-style: italic;
+            border-radius: 8px;
+        }
+
+        .subtitle {
+            font-size: 1.5rem;
+            color: var(--text-muted);
+            margin-bottom: 30px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            width: 100%;
+            max-width: 480px;
+            min-height: 160px;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            font-size: 1.2rem;
+            line-height: 1.6;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+            border: 1px solid #444;
+        }
+
+        .interaction-area {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 520px;
+            margin-top:20px;
+            margin-bottom: 20px; /* Kicsit feljebb húztam, hogy a discussion-box lejjebb kerülhessen */
+        }
+
+        .boundary-label {
+            font-size: 0.9rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+            text-align: center;
+            width: 80px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+        }
+
+        button.circle-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        button.circle-btn:hover {
+            opacity: 0.85;
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.5);
+        }
+
+        button.circle-btn:active {
+            transform: translateY(1px) scale(0.95);
+        }
+
+        .btn-1 { background-color: var(--btn-closed); }
+        .btn-2 { background-color: var(--btn-semi-closed); }
+        .btn-3 { background-color: var(--btn-semi-open); }
+        .btn-4 { background-color: var(--btn-open); }
+
+        /* --- Beszélgetésre sarkalló kérdés --- */
+        .discussion-box {
+            position: relative;
+            width: 100%;
+            max-width: 480px;
+            min-height: 60px;
+            margin-top: 65px; /* Lejjebb tolva */
+            padding: 20px 20px 20px 75px; /* Nagyobb bal oldali belső margó a kérdőjelnek */
+            background-color: rgba(255, 255, 255, 0.03);
+            border-left: 4px solid var(--btn-semi-open);
+            border-radius: 0 8px 8px 0;
+            font-style: italic;
+            color: var(--text-highlight);
+            font-size: 1rem;
+            line-height: 1.4;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* A nagy kérdőjel a bal oldalon */
+        .discussion-box::before {
+            content: "?";
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 5rem;
+            font-weight: 900;
+            font-style: normal;
+            color: var(--btn-semi-open);
+            opacity: 0.25; /* Diszkrét, vizuális vízjel hatás */
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            pointer-events: none;
+        }
+
+        .powered-by {
+            margin-top: 40px;
+            color: #444; /* Sötétebb szürke, hogy ne vonja el a figyelmet */
+            font-size: 0.85rem;
+            letter-spacing: 2px;
+            font-weight: bold;
+        }
+
+        .slider-container {
+            width: 85%;
+            margin-top: 50px;
+            text-align: center;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 15px;
+            border-radius: 10px;
+            background: linear-gradient(to right, var(--btn-closed), var(--btn-semi-closed), var(--btn-semi-open), var(--btn-open));
+            outline: none;
+            opacity: 0.9;
+            pointer-events: none;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: #fff;
+            border: 3px solid #333;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        .martinez-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            font-weight: bold;
+            font-size: 1.15rem;
+            color: var(--text-muted);
+        }
+
+        .status-box {
+            margin-top: 50px;
+            padding: 20px;
+            background: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            text-align: center;
+            width: 80%;
+            border: 1px solid #444;
+        }
+
+        #current-zone {
+            font-size: 1.6rem;
+            font-weight: bold;
+            margin-top: 10px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="left-panel">
+        <div class="logo-container">
+            <img src="hatareset.png" alt="[Logó helye]">
+        </div>
+
+        <div class="subtitle">Melyik kategóriába sorolnád a leírt folyamatot?</div>
+        
+        <div class="card" id="scenario-card">
+            A kártya szövege ide töltődik...
+        </div>
+
+        <div class="interaction-area" id="interaction-area">
+            <div class="boundary-label">Zártabb<br>határ</div>
+            <div class="button-group">
+                <button class="circle-btn btn-1" onclick="makeDecision(-2)"></button>
+                <button class="circle-btn btn-2" onclick="makeDecision(-1)"></button>
+                <button class="circle-btn btn-3" onclick="makeDecision(1)"></button>
+                <button class="circle-btn btn-4" onclick="makeDecision(2)"></button>
+            </div>
+            <div class="boundary-label">Nyitottabb<br>határ</div>
+        </div>
+
+        <div class="discussion-box" id="discussion-box">
+            A kérdés ide töltődik...
+        </div>
+        
+        <div class="powered-by">powered by KRSK</div>
+    </div>
+
+    <div class="right-panel">
+        <h2 style="color: var(--text-main); margin-bottom: 5px;">Határövezet Besorolás</h2>
+        <p style="text-align: center; color: var(--text-muted); max-width: 80%;">A határrégió állapota a döntéseid alapján formálódik.</p>
+        
+        <div class="slider-container">
+            <input type="range" id="border-slider" min="-20" max="20" value="0">
+            <div class="martinez-labels">
+                <span>Elidegenedett</span>
+                <span>Egymás mellett élő</span>
+                <span>Egymásra utalt</span>
+                <span>Integrált</span>
+            </div>
+        </div>
+
+        <div class="status-box">
+            <div style="color: var(--text-muted);">Jelenlegi domináns állapot:</div>
+            <div id="current-zone" style="color: var(--btn-semi-closed);">Tranzitív / Köztes zóna</div>
+        </div>
+    </div>
+
+    <script>
+        const scenarios = [
+            {
+                text: "A helyi sajtóban egyre többször használják a 'mi' és 'ők' kifejezéseket a folyó két oldalán élőkre.",
+                question: "Szerinted milyen konkrét szavakkal, vizuális elemekkel vagy térképekkel operálhat a média az 'othering' folyamata során?"
+            },
+            {
+                text: "Közös, többnyelvű turisztikai applikáció indul, amely egyetlen térségi egységként kezeli a történelmi régió látványosságait.",
+                question: "Vajon kinek áll leginkább érdekében a térség egységesítése? A helyi lakosoknak vagy a turisztikai tőkének?"
+            },
+            {
+                text: "A hatóságok új, szigorúbb ellenőrzőpontokat állítanak fel az átkelőknél, adminisztratív eszközökkel meghosszabbítva a napi ingázók várakozási idejét.",
+                question: "Hogyan hat a fizikai ellenőrzés (ordering) a határon átnyúló munkaerőpiaci vonzáskörzetekre?"
+            },
+            {
+                text: "A két oldal vállalkozásai közös érdekvédelmi kamarába tömörülnek, hogy együtt lobbizzanak a központi kormányzatoknál az infrastrukturális fejlesztésekért.",
+                question: "Vajon a közös gazdasági érdek képes-e hosszú távon felülírni a politikai ellentéteket, vagy csak átmeneti szövetségről van szó?"
+            },
+            {
+                text: "A bevásárlóturizmus fellendül: az egyik oldal lakói rendszeresen átjárnak az olcsóbb élelmiszerekért, de érdemi mélyebb társadalmi kapcsolatok nem alakulnak ki.",
+                question: "Segíti-e a közeledést a gazdasági interakció, ha az nem jár együtt kulturális vagy szociális közeledéssel?"
+            },
+            {
+                text: "Egy új állami térképészeti projekt a szomszédos területeket részletek nélkül, homogén szürke foltként ábrázolja a hivatalos iskolai füzetekben.",
+                question: "Milyen érzést kelt a gyerekekben, ha a szomszédos országot csak egy üres foltként látják a térképen?"
+            },
+            {
+                text: "A helyi kórházak megállapodnak, hogy a sürgősségi eseteket állampolgárságtól függetlenül automatikusan a legközelebbi intézmény látja el.",
+                question: "Milyen nehézségekkel kell szembesülni ha létrejön a fenti helyzet?"
+            },
+            {
+                text: "Az ingázó munkavállalók fizetését kettős adminisztrációs teher sújtja egy új jogszabály miatt, ami jelentősen csökkenti a munkaerő áramlását.",
+                question: "Ide írd a 8. kártyához tartozó megbeszélendő kérdést..."
+            },
+            {
+                text: "Közös ifjúsági parlament alakul, ahol a diákok a fizikai határvonal ellenére is együtt döntenek a régiós ifjúsági alapok elosztásáról.",
+                question: "Képes-e az új generáció a közös döntéshozatal révén újradefiniálni a régió identitását, függetlenül a nagypolitikai narratíváktól?"
+            },
+            {
+                text: "A városi ünnepeken egyre dominánsabban jelennek meg olyan történelmi narratívák, amelyek a szomszédos közösséget egykori elnyomóként azonosítják.",
+                question: "Milyen szerepe van a kollektív emlékezetnek és a történelmi traumák 'újrahasznosításának' a mai határok mentális megerősítésében?"
+            },
+            {
+                text: "A határ menti ökológiai folyosó fenntartására a két oldal természetvédelmi őrei közös járőrszolgálatot és monitoring rendszert építenek ki.",
+                question: "Miért szükséges a vadállatok átjárását korlátozni és ellenőrizni?"
+            },
+            {
+                text: "A nyelvjárási különbségeket a helyi közigazgatásban informálisan a 'megbízhatatlanság' jeleként kezdik értelmezni az eljárások során.",
+                question: "Hogyan válhat még a nyelv a kirekesztés eszközévé egy olyan közegben, ahol a nyelvi határok nem esnek egybe a politikaiakkal?"
+            },
+            {
+                text: "Egy masszív, új fizikai akadályrendszer épül mezőgazdasági és erdős területek mentén, ami térben kettévágja az ökológiailag összetartozó térségeket.",
+                question: "Ki viseli a biztonságpolitikai döntések ökológiai költségeit, és reprezentálva vannak-e az ő érdekeik?"
+            },
+            {
+                text: "A határ két oldalán lévő települések megosztják a víztisztító kapacitásaikat a periférikus helyzetük miatt.",
+                question: "Lehet-e a közös technikai kényszer az első lépés a bizalomépítés és a politikai integráció felé?"
+            },
+            {
+                text: "A nyári fesztiválok alkalmával a határon ideiglenes átkelőket nyitnak, a fizikai akadályokat kreatív művészeti installációkká alakítják.",
+                question: "Képes-e a művészet tartósan megváltoztatni egy határ jelentését, vagy ezek csak 'szimbolikus szelepek', amik után minden marad a régiben?"
+            },
+            {
+                text: "Az ügyintézési űrlapokon bevezetnek egy új rubrikát, amely alapján a 'túloldalról' érkezőket lassabb eljárásrendbe sorolják.",
+                question: "Mint érintett lakos, milyen lehetőséged vannak ebben a helyzetben?"
+            },
+            {
+                text: "A tömegközlekedési vállalatok informálisan összehangolják a menetrendjeiket, de a jegyeket külön valutában kell megvásárolni.",
+                question: "Milyen megoldási javaslatok lehetnének a rendszer további fejlesztésére?"
+            },
+            {
+                text: "Egy helyi termelői piac vizuálisan élesen elkülöníti a 'hazai' pultokat a szomszédból érkező árusokétól.",
+                question: "Hogyan befolyásolja a vásárlói bizalmat és a közösségi kohéziót a termékek nemzeti alapú felcímkézése egy lokális piacon?"
+            },
+            {
+                text: "Határon átnyúló okos hálózat (smart grid) épül, amely közös algoritmussal optimalizálja a megújuló energiafelhasználást.",
+                question: "Ha közös az áramunk a szomszéddal, az rákényszerít minket arra, hogy végre jóban legyünk egymással?"
+            },
+            {
+                text: "Az államközi feszültségek ellenére a helyi polgármesterek napi szinten egyeztetnek informális, baráti csatornákon.",
+                question: "Mekkora mozgástere van a lokális politikának, ha a központi kormányzat szándékosan konfliktust szít a határ mentén?"
+            },
+            {
+                text: "A két állam vezetése megegyezik, hogy a határ mentén egy 10 kilométeres sávot adómentes, közös gazdasági zónává nyilvánítanak a befektetők vonzására.",
+                question: "Milyen gazdasági következményei lehetnek ennek a határtérség esetében?"
+            },
+            {
+                text: "Egy korábbi tragédiából tanulva a két állam aláír egy egyezményt: katasztrófa esetén a mentőalakulatok és a tűzoltók szabadon, engedély nélkül átléphetik a határt.",
+                question: "Amikor először kerül sor az egyezmény élesítésére, mi az a tényező a helyszínen, ami azonnal próbára teszi a hivatalos szervek papírra vetett együttműködését?"
+            },
+            {
+                text: "Súlyos aszály sújtja a régiót. Az egyetlen tiszta vizű folyó és vízforrás pontosan a határvonalon halad.",
+                question: "A víz megfelelő és méltányos használatát alulról szerveződő (top-down) vagy felülről jövő (bottom-up) megoldások segítik jobban?"
+            },
+        ];
+
+        scenarios.sort(() => Math.random() - 0.5);
+
+        let currentCard = 0;
+        let sliderValue = 0;
+
+        const cardElement = document.getElementById('scenario-card');
+        const discussionBox = document.getElementById('discussion-box');
+        const sliderElement = document.getElementById('border-slider');
+        const zoneElement = document.getElementById('current-zone');
+        const interactionArea = document.getElementById('interaction-area');
+
+        function updateUI() {
+            if (currentCard < scenarios.length) {
+                cardElement.style.opacity = 0;
+                cardElement.style.transform = 'translateY(10px)';
+                discussionBox.style.opacity = 0;
+                
+                setTimeout(() => {
+                    cardElement.innerText = scenarios[currentCard].text;
+                    discussionBox.innerText = scenarios[currentCard].question;
+                    
+                    cardElement.style.opacity = 1;
+                    cardElement.style.transform = 'translateY(0)';
+                    discussionBox.style.opacity = 1;
+                }, 300);
+            } else {
+                cardElement.innerHTML = `<strong style="color:var(--text-main);">A szimuláció véget ért!</strong><br><br><span style="color:var(--text-muted);">A határrégió végső állapota:</span><br> ${zoneElement.innerText}`;
+                interactionArea.style.display = 'none';
+                discussionBox.style.display = 'none';
+            }
+
+            sliderElement.value = sliderValue;
+
+            if (sliderValue <= -10) {
+                zoneElement.innerText = "Elidegenedett";
+                zoneElement.style.color = "var(--btn-closed)";
+            } else if (sliderValue > -10 && sliderValue < 0) {
+                zoneElement.innerText = "Egymás mellett élő";
+                zoneElement.style.color = "var(--btn-semi-closed)";
+            } else if (sliderValue >= 0 && sliderValue < 10) {
+                zoneElement.innerText = "Egymásra utalt";
+                zoneElement.style.color = "var(--btn-semi-open)";
+            } else if (sliderValue >= 10) {
+                zoneElement.innerText = "Integrált";
+                zoneElement.style.color = "var(--btn-open)";
+            }
+        }
+
+        function makeDecision(value) {
+            sliderValue += value;
+            if (sliderValue > 20) sliderValue = 20;
+            if (sliderValue < -20) sliderValue = -20;
+            
+            currentCard++;
+            updateUI();
+        }
+
+        updateUI();
+
+    </script>
+</body>
+</html>
